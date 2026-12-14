@@ -187,6 +187,39 @@ button,select,a{touch-action:manipulation}a:focus-visible{outline:2px solid var(
 
 
 .gradient-legend{display:inline-flex;flex-direction:column;gap:2px;vertical-align:middle;width:160px}.gradient-legend .grad{width:100%}.gradient-labels{display:flex;justify-content:space-between;font-size:11px;line-height:1.2}
+
+/* Final revision: plainer editorial layout, darker secondary text, consistent chart controls */
+:root{--bg:#ffffff;--ink2:#3d4a5c;--mid:#cfd6dd;--rule:#d3dae2}
+body{background:var(--bg)}
+.hero{background:none}
+.hero-facts{border-left:0;padding-left:0}
+.controls{box-shadow:none}
+.panel{background:none;border:0;border-radius:0;box-shadow:none;padding:0;margin:20px 0 8px}
+.panel h3{font-size:20px}
+.panel .sub{font-size:15px;color:var(--ink2)}
+.live{background:none;border:0;padding:0;margin:14px 0 0;font-size:16px;line-height:1.6;color:var(--ink);max-width:900px}
+.worked{border:0;padding:0;font-size:17px;color:var(--ink)}
+.filter-notice{background:none;border:0;padding:0;margin:12px 0 0;font-size:14px;color:var(--ink2)}
+.relative-explainer{background:none;border:0;border-radius:0;padding:0;margin:20px 0}
+.relative-explainer h3{font-size:19px;margin:4px 0 10px}
+.relative-grid{gap:28px}
+.relative-grid>div{background:none;border:0;padding:0;border-radius:0}
+.relative-grid small{font-size:14px;color:var(--ink2)}
+.relative-explainer p{font-size:16px}
+.takeaway-block{background:none;padding:0}
+.takeaway-text{font-size:18px;line-height:1.65}
+.note,.scope,.stats span,.byline,.kicker,.eyebrow,.chap{color:var(--ink2)}
+.kicker,.eyebrow,.chap{color:var(--a)}
+.axis text,.lbl2{fill:var(--ink2)}
+.axis text,.lbl,.lbl2{font-size:13px}
+#heat .lbl,#heat .lbl2{font-size:12.5px}
+.legend{font-size:14px;color:var(--ink2);margin:10px 0 6px}
+.chart-controls{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;margin:12px 0 4px}
+.cg{display:flex;align-items:center;gap:10px}
+.cl{font-size:13px;font-weight:650;color:var(--ink2)}
+.seg button{font-size:14px;min-width:96px}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.gradient-labels{font-size:12px;color:var(--ink2)}
 </style>
 </head>
 <body>
@@ -209,7 +242,7 @@ button,select,a{touch-action:manipulation}a:focus-visible{outline:2px solid var(
     <div class="stats">
      <div><b id="s1">−0.02</b><span>Median correlation: occupational pay vs. concentration</span></div>
      <div><b id="s2">+0.54</b><span>Median correlation: occupational pay vs. the metro's overall wage level</span></div>
-     <div><b id="s3">22 → 9</b><span>Of 27 careers, concentrated metros lead on the dollar benchmark for 22, but on the relative-pay benchmark for only 9.</span></div>
+     <div><b id="s3">22 → 9</b><span>Of 27 careers, concentrated metros lead above the U.S. median wage for 22, but above U.S. relative pay for only 9.</span></div>
     </div>
     <div class="scope">393 metro areas · 668 occupations analyzed · 27 career paths to explore</div>
    </aside>
@@ -223,6 +256,7 @@ button,select,a{touch-action:manipulation}a:focus-visible{outline:2px solid var(
   <label class="ctl">Occupation<select id="occSel"></select></label>
   <label class="ctl">Region<select id="regSel"><option>All regions</option><option>Northeast</option><option>Midwest</option><option>South</option><option>West</option></select></label>
   <label class="ctl">Metro size<select id="sizeSel"><option value="all">All metros</option><option value="big">Large (≥ 250,000 jobs)</option><option value="small">Smaller (&lt; 250,000 jobs)</option></select></label>
+  <label class="ctl">Concentration cutoff<select id="cutSel"><option value="1">LQ ≥ 1</option><option value="1.25">LQ ≥ 1.25</option><option value="1.5">LQ ≥ 1.5</option></select></label>
   <label class="ctl">Find a metro<input type="search" id="metroFind" list="metroList" placeholder="e.g. Austin, TX"></label>
   <datalist id="metroList"></datalist>
    <button id="resetFilters" type="button">Reset filters</button>
@@ -270,13 +304,13 @@ button,select,a{touch-action:manipulation}a:focus-visible{outline:2px solid var(
  <div class="wrap">
   <div class="chap">01 / Compare salaries</div>
   <h2>How much does the same job pay in different cities?</h2>
-  <p>Pick a career and compare typical annual wages. The dashed line marks the national median. <span class="a">Teal</span> bars meet the selected concentration cutoff (initially LQ ≥ 1); <span class="b">amber</span> bars do not.</p>
+  <p>Pick a career and compare typical annual wages. The dashed line marks the U.S. median wage. <span class="a">Teal</span> bars meet the concentration cutoff (LQ ≥ 1 unless you change it in the top bar); <span class="b">amber</span> bars do not.</p>
   <p class="worked"><b>Worked example · Data scientists, nationwide:</b> San Jose reports $185,080, compared with $59,160 in Waterbury, Connecticut — a 3.1× difference. Do the high-paying metros also have a strong concentration of this occupation?</p>
  </div>
  <div class="wide"><div class="panel">
-  <div class="toprow"><div><h3 id="barTitle"></h3><p class="sub" id="barSub"></p></div>
-   <div class="seg" role="group" aria-label="Bars shown"><button data-bars="ends" aria-pressed="true">Top &amp; bottom 12</button><button data-bars="all" aria-pressed="false">All metros</button></div></div>
-  <div class="legend"><span><i class="sw" style="background:var(--a)"></i><span data-cut-label="a">Concentrated (LQ ≥ 1)</span></span><span><i class="sw" style="background:var(--b)"></i><span data-cut-label="b">Not concentrated (LQ &lt; 1)</span></span><span><svg width="22" height="10"><line x1="0" x2="22" y1="5" y2="5" class="ref"/></svg> National median</span></div>
+  <h3 id="barTitle"></h3><p class="sub" id="barSub"></p>
+  <div class="chart-controls"><div class="cg"><span class="cl">Show</span><div class="seg" role="group" aria-label="Show"><button data-bars="ends" aria-pressed="true">Top and bottom 12</button><button data-bars="all" aria-pressed="false">All in view</button></div></div></div>
+  <div class="legend"><span><i class="sw" style="background:var(--a)"></i><span data-cut-label="a">Concentrated (LQ ≥ 1)</span></span><span><i class="sw" style="background:var(--b)"></i><span data-cut-label="b">Not concentrated (LQ &lt; 1)</span></span><span><svg width="22" height="10"><line x1="0" x2="22" y1="5" y2="5" class="ref"/></svg> U.S. median wage</span></div>
   <div class="fig" id="bars"></div>
   <div class="live" id="barLive"></div>
  </div></div>
@@ -300,21 +334,21 @@ button,select,a{touch-action:manipulation}a:focus-visible{outline:2px solid var(
  <div class="wrap">
   <div class="chap">03 / Put pay in context</div>
   <h2>Does specialization actually mean higher pay?</h2>
-  <p>Each circle is a metro. The horizontal axis shows LQ (log scale); the vertical axis shows pay. The dashed lines mark the selected LQ cutoff and the national wage benchmark. Switch the pay measure to see how the relationship changes.</p>
+  <p>Each circle is a metro. The horizontal axis shows LQ (log scale); the vertical axis shows pay. The dashed lines mark the concentration cutoff and the U.S. benchmark. Switch the pay measure to see how the relationship changes.</p>
   <div class="relative-explainer">
    <div class="eyebrow">WHY RELATIVE PAY MATTERS · HYPOTHETICAL EXAMPLE</div>
    <h3>A higher salary isn't always a higher relative salary.</h3>
    <div class="relative-grid">
-    <div><b>City A</b><strong>$150,000</strong><small>Occupation median ÷ $75,000 local median</small><span class="ratio">2.0×</span></div>
-    <div><b>City B</b><strong>$120,000</strong><small>Occupation median ÷ $50,000 local median</small><span class="ratio">2.4×</span></div>
+    <div><b>City A</b><strong>$150,000</strong><small>Occupation median ÷ $75,000 local median for all jobs</small><span class="ratio">2.0×</span></div>
+    <div><b>City B</b><strong>$120,000</strong><small>Occupation median ÷ $50,000 local median for all jobs</small><span class="ratio">2.4×</span></div>
    </div>
    <p>City B pays less in dollars, but more relative to other local jobs. This is not a cost-of-living adjustment.</p>
   </div>
   <p class="worked"><b>Worked example · Data scientists, nationwide:</b> The correlation with concentration drops from +0.26 in dollars to −0.06 when measured relative to local wages. Try the toggle below to see this shift.</p>
  </div>
  <div class="wide"><div class="panel">
-  <div class="toprow"><div><h3 id="scTitle"></h3><p class="sub" id="scSub"></p></div>
-   <div class="seg" role="group" aria-label="Pay measure"><button data-measure="usd" aria-pressed="true">Dollars</button><button data-measure="rel" aria-pressed="false">Relative to local pay</button></div></div>
+  <h3 id="scTitle"></h3><p class="sub" id="scSub"></p>
+  <div class="chart-controls"><div class="cg"><span class="cl">Pay measure</span><div class="seg" role="group" aria-label="Pay measure"><button data-measure="usd" aria-pressed="true">Dollars</button><button data-measure="rel" aria-pressed="false">Relative pay</button></div></div></div>
   <div class="legend"><span><i class="sw" style="background:var(--a)"></i><span data-cut-label="a">Concentrated (LQ ≥ 1)</span></span><span><i class="sw" style="background:var(--b)"></i><span data-cut-label="b">Not concentrated (LQ &lt; 1)</span></span><span>Circle area = jobs</span></div>
   <div class="fig" id="sc"></div>
   <div class="live" id="scLive"></div>
@@ -325,13 +359,12 @@ button,select,a{touch-action:manipulation}a:focus-visible{outline:2px solid var(
  <div class="wrap">
   <div class="chap">04 / Check the comparison</div>
   <h2>Compare concentrated metros with the others</h2>
-  <p>Compare the middle of the two distributions. Each dot is a metro, each box covers the middle 50%, and the thick line is the median. Change the LQ cutoff to test a stricter definition of concentration. If the 95% bootstrap interval for the median difference includes zero, the comparison is inconclusive.</p>
+  <p>Compare the middle of the two distributions. Each dot is a metro, each box covers the middle 50%, and the thick line is the median. Use the concentration cutoff in the top bar to test a stricter definition. If the 95% bootstrap interval for the median difference includes zero, the comparison is inconclusive.</p>
  </div>
  <div class="wide"><div class="panel">
-  <div class="toprow"><div><h3 id="abTitle"></h3><p class="sub">Box = 25th–75th percentile of metros · thick tick = median · hover a dot for its metro</p></div>
-   <div style="display:flex;gap:10px;flex-wrap:wrap">
-   <div class="seg" role="group" aria-label="Split at"><button data-cut="1" aria-pressed="true">LQ ≥ 1</button><button data-cut="1.25" aria-pressed="false">≥ 1.25</button><button data-cut="1.5" aria-pressed="false">≥ 1.5</button></div>
-   <div class="seg" role="group" aria-label="Pay measure"><button data-measure="usd" aria-pressed="true">Dollars</button><button data-measure="rel" aria-pressed="false">Relative to local pay</button></div></div></div>
+  <h3 id="abTitle"></h3><p class="sub">Box = middle 50% of metros · thick line = median · hover a dot for its metro</p>
+  <div class="chart-controls"><div class="cg"><span class="cl">Pay measure</span><div class="seg" role="group" aria-label="Pay measure"><button data-measure="usd" aria-pressed="true">Dollars</button><button data-measure="rel" aria-pressed="false">Relative pay</button></div></div></div>
+  <div class="legend"><span><i class="sw" style="background:var(--a)"></i><span data-cut-label="a">Concentrated (LQ ≥ 1)</span></span><span><i class="sw" style="background:var(--b)"></i><span data-cut-label="b">Not concentrated (LQ &lt; 1)</span></span><span><svg width="22" height="10"><line x1="0" x2="22" y1="5" y2="5" class="ref"/></svg> <span data-ref-label>U.S. median wage</span></span></div>
   <div class="fig" id="abChart"></div>
   <div class="live" id="abLive"></div>
  </div></div>
@@ -341,12 +374,12 @@ button,select,a{touch-action:manipulation}a:focus-visible{outline:2px solid var(
  <div class="wrap">
   <div class="chap">05 / Look across careers</div>
   <h2>Does the pattern hold across different careers?</h2>
-  <p>For each occupation, compare the share of metros in each group that exceed a wage benchmark. Switch from above the national median to above the national relative-pay ratio (occupation median divided by all-jobs median nationally) to see whether the pattern holds. Whiskers show 95% Wilson intervals.</p>
-  <p class="worked"><b>Nationwide finding · 27 selected careers, LQ ≥ 1:</b> Concentrated metros have a higher share exceeding the dollar benchmark for 22 careers, but only 9 using relative pay. Registered nurses are an exception: 19% of concentrated metros exceed the national dollar median, versus 39% of other metros.</p>
+  <p>For each occupation, compare the share of metros in each group that exceed a wage benchmark. Switch the benchmark from the U.S. median wage to U.S. relative pay (the occupation’s national median divided by the national median for all jobs) to see whether the pattern holds. Whiskers show 95% Wilson intervals.</p>
+  <p class="worked"><b>Nationwide finding · 27 selected careers, LQ ≥ 1:</b> Concentrated metros have a higher share above the U.S. median wage for 22 careers, but a higher share above U.S. relative pay for only 9. Registered nurses are an exception: 19% of concentrated metros pay above the U.S. median wage, versus 39% of other metros.</p>
  </div>
  <div class="wide"><div class="panel">
-  <div class="toprow"><div><h3 id="odTitle"></h3><p class="sub">Each row is an occupation, sorted by the gap between groups. Click a row to select that occupation in every chart. Uses the region, size and LQ split chosen above.</p></div>
-   <div class="seg" role="group" aria-label="Event"><button data-event="nat" aria-pressed="true">Pays above national median</button><button data-event="par" aria-pressed="false">Above national relative pay</button></div></div>
+  <h3 id="odTitle"></h3><p class="sub">Each row is an occupation, sorted by the gap between the two groups. Click a row to select that occupation in every chart. Uses the filters in the top bar.</p>
+  <div class="chart-controls"><div class="cg"><span class="cl">Benchmark</span><div class="seg" role="group" aria-label="Benchmark"><button data-event="nat" aria-pressed="true">Above U.S. median wage</button><button data-event="par" aria-pressed="false">Above U.S. relative pay</button></div></div></div>
   <div class="legend"><span><i class="sw" style="background:var(--a)"></i><span data-cut-label="a">Concentrated (LQ ≥ 1)</span></span><span><i class="sw" style="background:var(--b)"></i><span data-cut-label="b">Not concentrated (LQ &lt; 1)</span></span><span>Whisker = 95% Wilson interval</span></div>
   <div class="fig" id="odChart"></div>
   <div class="live" id="odLive"></div>
@@ -371,9 +404,7 @@ button,select,a{touch-action:manipulation}a:focus-visible{outline:2px solid var(
  <div class="wrap takeaway-block">
   <div class="chap">The bottom line</div>
   <h2>A career hub doesn't guarantee a bigger paycheck.</h2>
-  <ol class="take">
-   Our findings suggest that local wage levels matter more than job concentration for most occupations. However, the relationship varies by career. When exploring where to work, consider salaries alongside local wages, living costs and job availability.
-  </ol>
+  <p class="takeaway-text">Our findings suggest that local wage levels matter more than job concentration for most occupations. However, the relationship varies by career. When exploring where to work, consider salaries alongside local wages, living costs and job availability.</p>
   <p class="note">Our analysis describes associations, not causes. A future extension could incorporate regional living costs to compare purchasing power.</p>
  </div>
 </section>
@@ -385,7 +416,7 @@ button,select,a{touch-action:manipulation}a:focus-visible{outline:2px solid var(
   <p>U.S. Bureau of Labor Statistics, May 2025 OEWS. These are existing jobs and wages across career stages, not vacancies or entry-level offers.</p>
   <details class="methods-detail"><summary>Data preparation, statistical measures and limitations</summary>
   <p><b>Source.</b> BLS Occupational Employment and Wage Statistics, May 2025, all-data file (413,527 rows). We keep the 393 metropolitan statistical areas (AREA_TYPE = 4, cross-industry) and the 824 detailed occupations in them, which gives 141,015 metro × occupation rows. BLS suppresses some values: employment and LQ in 2,924 rows (“**”), wages in 1,699 rows (“*”), and 208 wages are flagged “#” as above the top-code threshold, mostly physicians. These are treated as missing, which leaves 136,276 complete rows.</p>
-  <p><b>Measures.</b> The <i>location quotient</i> is BLS's ratio of the occupation's share of local employment to its share nationally. <i>Relative pay</i> is the occupation's annual median in the metro divided by the metro's all-occupation annual median. <i>Par</i> is the same ratio nationally, computed as the occupation's national median ÷ $50,980. Correlations are Spearman rank correlations across metros, computed for occupations with at least 30 reporting metros (668 occupations). Metros are counted equally, not weighted by size.</p>
+  <p><b>Measures.</b> The <i>location quotient</i> is BLS's ratio of the occupation's share of local employment to its share nationally. <i>Relative pay</i> is the occupation's annual median in the metro divided by the metro's all-occupation annual median. <i>U.S. relative pay</i> is the same ratio nationally, computed as the occupation's national median ÷ $50,980. Correlations are Spearman rank correlations across metros, computed for occupations with at least 30 reporting metros (668 occupations). Metros are counted equally, not weighted by size.</p>
   <p><b>Occupation set.</b> We chose 27 occupations that are common destinations for four-year graduates in tech, business, engineering, health, education and creative fields. Some, such as pharmacists and physical therapists, require graduate degrees. The selection is editorial, not a BLS education classification.</p>
   <p><b>Limitations.</b> Wages are not adjusted for cost of living or taxes. Relative pay is only a proxy for local wage level. OEWS excludes the self-employed. Employment counts describe existing jobs, not openings, and nothing here measures entry-level pay specifically; the medians include workers at every career stage. Each estimate has sampling error (see BLS's PRSE fields), so small metros with few workers in an occupation are noisier. Group comparisons show associations, not causes.</p>
   <table class="ref"><thead><tr><th>Scan of all 668 occupations</th><th>Median ρ</th><th>Middle half</th></tr></thead><tbody id="scanTable"></tbody></table>

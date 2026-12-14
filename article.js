@@ -39,7 +39,10 @@ function rowsFor(code, filtered = true) {
 }
 const refVal = o => state.measure === 'usd' ? o.natMed : o.natRatio;
 const fmtVal = v => state.measure === 'usd' ? fmt$(v) : fmtR(v);
-const measureName = () => state.measure === 'usd' ? 'median annual wage' : 'pay relative to the metro’s all-jobs median';
+const measureName = () => state.measure === 'usd' ? 'median annual wage' : 'relative pay';
+const refLabel = () => state.measure === 'usd' ? 'U.S. median wage' : 'U.S. relative pay';
+const STATE_ABBR = {Alabama:'AL',Alaska:'AK',Arizona:'AZ',Arkansas:'AR',California:'CA',Colorado:'CO',Connecticut:'CT',Delaware:'DE','District of Columbia':'DC',Florida:'FL',Georgia:'GA',Hawaii:'HI',Idaho:'ID',Illinois:'IL',Indiana:'IN',Iowa:'IA',Kansas:'KS',Kentucky:'KY',Louisiana:'LA',Maine:'ME',Maryland:'MD',Massachusetts:'MA',Michigan:'MI',Minnesota:'MN',Mississippi:'MS',Missouri:'MO',Montana:'MT',Nebraska:'NE',Nevada:'NV','New Hampshire':'NH','New Jersey':'NJ','New Mexico':'NM','New York':'NY','North Carolina':'NC','North Dakota':'ND',Ohio:'OH',Oklahoma:'OK',Oregon:'OR',Pennsylvania:'PA','Rhode Island':'RI','South Carolina':'SC','South Dakota':'SD',Tennessee:'TN',Texas:'TX',Utah:'UT',Vermont:'VT',Virginia:'VA',Washington:'WA','West Virginia':'WV',Wisconsin:'WI',Wyoming:'WY'};
+const REGION_OF = Object.fromEntries([['Northeast','CT ME MA NH RI VT NJ NY PA'],['Midwest','IL IN MI OH WI IA KS MN MO NE ND SD'],['South','DE DC FL GA MD NC SC VA WV AL KY MS TN AR LA OK TX'],['West','AZ CO ID MT NV NM UT WY AK CA HI OR WA']].flatMap(([r, list]) => list.split(' ').map(a => [a, r])));
 const filterText = () => [state.region !== 'All regions' ? state.region : null, state.size === 'big' ? 'large metros' : state.size === 'small' ? 'smaller metros' : null].filter(Boolean).join(', ') || 'all metros';
 function readColors() {
   const p = document.createElement('i'); document.body.appendChild(p);
@@ -62,7 +65,7 @@ function showTip(ev, html) {
 function hideTip() { tip.style.opacity = 0; }
 function metroTip(r) {
   return `<b>${esc(r.m.name)}</b><br>${esc(r.o.label)}<br><span class="k">Median wage</span> ${fmt$(r.med)}<br>` +
-    `<span class="k">Relative to local pay</span> ${fmtR(r.rel)} <span class="k">(par ${fmtR(r.o.natRatio)})</span><br>` +
+    `<span class="k">Relative pay</span> ${fmtR(r.rel)} <span class="k">(U.S. ${fmtR(r.o.natRatio)})</span><br>` +
     `<span class="k">Location quotient</span> ${r.lq.toFixed(2)}<br><span class="k">Jobs</span> ${d3.format(',')(r.emp ?? 0)}` +
     `<br><span class="k">Metro all-jobs median</span> ${fmt$(r.m.med)}`;
 }
@@ -142,17 +145,18 @@ function renderHero() {
 function renderBars() {
   const o = OCC[state.occ], all = rowsFor(state.occ).sort((a, b) => b.med - a.med), n = all.length;
   document.getElementById('barTitle').textContent = `${o.label}: median annual wage by metro`;
-  document.getElementById('barSub').textContent = `${n} metros with published estimates · ${filterText()} · national median ${fmt$(o.natMed)}`;
+  document.getElementById('barSub').textContent = `${n} metros with published estimates · ${filterText()} · U.S. median wage ${fmt$(o.natMed)}`;
   if (!n) { document.getElementById('barLive').textContent = 'No published estimates match these filters. Try a wider region or metro size.'; svgIn('bars', 60)[0].append('text').attr('class', 'lbl2').attr('x', 10).attr('y', 30).text('No metros match these filters.'); return; }
   all.forEach((r, i) => r.rank = i + 1);
   const narrow = document.getElementById('bars').clientWidth < 560, labW = narrow ? 112 : 168;
-  let list, compact = state.bars === 'all';
-  if (!compact && n > 24) {
+  const showAll = state.bars === 'all', compact = showAll && n > 60;
+  let list;
+  if (!showAll && n > 24) {
     const pin = all.find(r => r.id === state.pin);
     if (pin && pin.rank > 12 && pin.rank <= n - 12) list = all.slice(0, 12).concat([{gap: pin.rank - 13}, pin, {gap: n - 12 - pin.rank}], all.slice(-12));
     else list = all.slice(0, 12).concat([{gap: n - 24}], all.slice(-12));
   } else list = all.slice();
-  const rh = compact ? Math.max(2, Math.min(14, 560 / n)) : 22, top = 8, H = top + list.length * rh + 30;
+  const rh = compact ? Math.max(2, Math.min(14, 560 / n)) : showAll ? 20 : 22, top = 8, H = top + list.length * rh + 30;
   const [svg, W] = svgIn('bars', H), x = d3.scaleLinear([0, Math.max(d3.max(all, d => d.med), o.natMed) * 1.05], [labW, W - (compact ? 10 : 64)]);
   svg.append('g').attr('class', 'axis gridl').attr('transform', `translate(0,${H - 26})`).call(d3.axisBottom(x).ticks(narrow ? 4 : 7).tickFormat(fmtK).tickSize(-(H - 26 - top)));
   const g = svg.append('g');
@@ -170,11 +174,11 @@ function renderBars() {
   });
   if (compact) g.append('text').attr('class', 'lbl2').attr('x', labW - 6).attr('y', top + 10).attr('text-anchor', 'end').text('highest').clone().attr('y', top + n * rh).text('lowest');
   svg.append('line').attr('class', 'ref').attr('x1', x(o.natMed)).attr('x2', x(o.natMed)).attr('y1', top - 4).attr('y2', H - 26);
-  svg.append('text').attr('class', 'lbl').attr('x', x(o.natMed) + 4).attr('y', H - 30).text('U.S. ' + fmtK(o.natMed));
+  svg.append('text').attr('class', 'lbl').attr('x', x(o.natMed) + 4).attr('y', H - 30).text('U.S. median ' + fmtK(o.natMed));
   // narrative
   const hi = all[0], lo = all[n - 1], q = Math.ceil(n / 4), shareA = d3.mean(all, d => d.A), topA = d3.mean(all.slice(0, q), d => d.A);
   const p10 = d3.quantile(all.map(d => d.med).reverse(), .1), p90 = d3.quantile(all.map(d => d.med), .9);
-  let t = `<b>${esc(o.label)}</b> (${filterText()}): the highest median is ${esc(hi.m.short)} at ${fmt$(hi.med)}, which is ${(hi.med / lo.med).toFixed(1)} times ${esc(lo.m.short)} at ${fmt$(lo.med)}. ` +
+  let t = (compact ? `Metro names appear when 60 or fewer metros are in view (now ${n}). Narrow the region or metro size, or hover a bar. ` : '') + `<b>${esc(o.label)}</b> (${filterText()}): the highest median is ${esc(hi.m.short)} at ${fmt$(hi.med)}, which is ${(hi.med / lo.med).toFixed(1)} times ${esc(lo.m.short)} at ${fmt$(lo.med)}. ` +
     `The middle 80% of metros span ${fmt$(p10)}–${fmt$(p90)}. ${pct(shareA)} of metros are concentrated (LQ ≥ ${state.cut}), but they make up <b>${pct(topA)}</b> of the top-paying quarter.`;
   const pin = all.find(r => r.id === state.pin);
   if (pin) t += ` <b>${esc(pin.m.short)}</b> ranks ${pin.rank} of ${n} at ${fmt$(pin.med)} (LQ ${pin.lq.toFixed(2)}).`;
@@ -185,23 +189,31 @@ function renderBars() {
 // ---------- 2. Map ----------
 function renderMap() {
   const o = OCC[state.occ], rows = rowsFor(state.occ).filter(r => r.m.xy);
-  document.getElementById('mapTitle').textContent = `Where ${o.label.toLowerCase()} are concentrated`;
+  const zoomed = state.region !== 'All regions';
+  document.getElementById('mapTitle').textContent = `${o.label}: concentration by metro` + (zoomed ? ` · ${state.region}` : '');
   const el = document.getElementById('map'), W0 = el.clientWidth || 800, H = Math.round(Math.min(W0 * .62, 640));
   const [svg, W] = svgIn('map', H), states = topojson.feature(US, US.objects.states);
-  const proj = d3.geoAlbersUsa().fitExtent([[4, 4], [W - 4, H - 4]], states), path = d3.geoPath(proj);
-  svg.append('path').datum(topojson.mesh(US, US.objects.states, (a, b) => a !== b)).attr('d', path).attr('fill', 'none').attr('stroke', 'var(--rule)');
-  svg.append('path').datum(topojson.mesh(US, US.objects.states, (a, b) => a === b)).attr('d', path).attr('fill', 'none').attr('stroke', 'var(--ink2)').attr('stroke-width', .8);
+  const inRegion = f => !zoomed || REGION_OF[STATE_ABBR[f.properties.name]] === state.region;
+  const focus = {type: 'FeatureCollection', features: states.features.filter(f => inRegion(f) && !(zoomed && ['Alaska', 'Hawaii'].includes(f.properties.name)))};
+  const proj = d3.geoAlbersUsa().fitExtent([[12, 12], [W - 12, H - 12]], focus.features.length ? focus : states), path = d3.geoPath(proj);
+  svg.append('g').selectAll('path').data(states.features).join('path').attr('d', path)
+    .attr('fill', d => inRegion(d) ? 'var(--panel)' : 'var(--grid)').attr('stroke', d => inRegion(d) ? 'var(--ink2)' : 'var(--rule)').attr('stroke-width', d => inRegion(d) ? .7 : .5);
   const maxEmp = d3.max(rowsFor(state.occ, false), d => d.emp) || 1, rs = d3.scaleSqrt([0, maxEmp], [0, Math.max(14, W / 38)]);
   rows.forEach(r => { const p = proj(r.m.xy); r.px = p ? p[0] : null; r.py = p ? p[1] : null; });
   const pts = rows.filter(r => r.px != null).sort((a, b) => b.emp - a.emp);
   bindMetro(svg.append('g').selectAll('circle').data(pts).join('circle').attr('class', 'mk')
     .attr('cx', d => d.px).attr('cy', d => d.py).attr('r', d => Math.max(2.5, rs(d.emp)))
-    .attr('fill', d => lqColor(d.lq)).attr('fill-opacity', 1).attr('stroke', 'var(--ink2)').attr('stroke-opacity', .38).attr('stroke-width', .55));
-  const top = pts.slice().sort((a, b) => b.lq - a.lq).slice(0, 3);
-  top.forEach(r => r.px != null && svg.append('text').attr('class', 'lbl').attr('x', r.px + rs(r.emp) + 4).attr('y', r.py + 4).style('font-weight', 700).style('paint-order', 'stroke').style('stroke', 'var(--panel)').style('stroke-width', 3).text(r.m.short.split(',')[0]));
+    .attr('fill', d => lqColor(d.lq)).attr('fill-opacity', 1).attr('stroke', 'var(--ink)').attr('stroke-opacity', .55).attr('stroke-width', .7));
+  const placedLabels = [], top = pts.slice().sort((a, b) => b.lq - a.lq).filter(r => { if (placedLabels.some(([px, py]) => Math.abs(px - r.px) < 90 && Math.abs(py - r.py) < 16)) return false; placedLabels.push([r.px, r.py]); return true; }).slice(0, zoomed ? 5 : 3);
+  top.forEach(r => {
+    if (r.px == null) return;
+    const t = svg.append('text').attr('class', 'lbl').attr('y', r.py + 4).style('font-weight', 700).style('paint-order', 'stroke').style('stroke', 'var(--panel)').style('stroke-width', 3).text(r.m.short.split(',')[0]);
+    const w = t.node().getComputedTextLength(), rad = Math.max(2.5, rs(r.emp));
+    t.attr('x', r.px + rad + 4 + w <= W - 4 ? r.px + rad + 4 : r.px - rad - 4 - w);
+  });
   const A = pts.filter(r => r.A), byReg = d3.rollups(A, v => v.length, d => d.m.region).sort((a, b) => b[1] - a[1]);
-  document.getElementById('mapLive').innerHTML = pts.length ? `In ${filterText()}, ${A.length} of ${pts.length} mapped metros have LQ ≥ ${state.cut} for ${esc(o.label.toLowerCase())}` +
-    (byReg.length ? ` (${byReg.map(([k, v]) => `${esc(k)} ${v}`).join(', ')})` : '') + `. The most concentrated are ${top.map(r => `${esc(r.m.short)} (${r.lq.toFixed(2)})`).join(', ')}.` : 'No metros match these filters.';
+  document.getElementById('mapLive').innerHTML = pts.length ? (zoomed ? `The map is zoomed to the ${state.region}${state.region === 'West' ? '; Alaska and Hawaii metros appear in the other charts' : ''}. ` : '') + `In ${filterText()}, ${A.length} of ${pts.length} mapped metros have LQ ≥ ${state.cut} for ${esc(o.label.toLowerCase())}` +
+    (!zoomed && byReg.length ? ` (${byReg.map(([k, v]) => `${esc(k)} ${v}`).join(', ')})` : '') + `. The most concentrated labeled metros are ${top.map(r => `${esc(r.m.short)} (${r.lq.toFixed(2)})`).join(', ')}.` : 'No metros match these filters.';
 }
 
 // ---------- 3. Scatter ----------
@@ -218,17 +230,17 @@ function renderScatter() {
   svg.append('g').attr('class', 'axis gridl').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickValues([.1, .25, .5, 1, 2, 4, 8, 16, 32].filter(v => v >= x.domain()[0] && v <= x.domain()[1])).tickFormat(d3.format('~g')).tickSize(-(H - m.t - m.b)));
   svg.append('g').attr('class', 'axis gridl').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(6).tickFormat(state.measure === 'usd' ? fmtK : d => d.toFixed(1) + '×').tickSize(-(W - m.l - m.r)));
   svg.append('text').attr('class', 'lbl2').attr('x', W - m.r).attr('y', H - 6).attr('text-anchor', 'end').text('Location quotient (log scale) → more concentrated');
-  svg.append('text').attr('class', 'lbl2').attr('x', m.l + 4).attr('y', m.t + 10).text(state.measure === 'usd' ? '↑ median annual wage' : '↑ occupation median ÷ metro all-jobs median');
+  svg.append('text').attr('class', 'lbl2').attr('x', m.l + 4).attr('y', m.t + 10).text(state.measure === 'usd' ? '↑ median annual wage' : '↑ relative pay (occupation median ÷ metro median for all jobs)');
   const cx = x(state.cut), cy = y(refVal(o));
   svg.append('rect').attr('x', cx).attr('y', m.t).attr('width', W - m.r - cx).attr('height', Math.max(0, cy - m.t)).attr('fill', 'var(--a-soft)');
   svg.append('line').attr('class', 'ref').attr('x1', cx).attr('x2', cx).attr('y1', m.t).attr('y2', H - m.b);
   svg.append('line').attr('class', 'ref').attr('x1', m.l).attr('x2', W - m.r).attr('y1', cy).attr('y2', cy);
   const ql = (tx, ty, anchor, s) => svg.append('text').attr('class', 'lbl2').attr('x', tx).attr('y', ty).attr('text-anchor', anchor).style('font-weight', 700).text(s);
   if (!narrow) {
-  ql(m.l + 6, m.t + 28, 'start', 'Not concentrated · pays above');
-  ql(cx + 6, m.t + 14, 'start', 'Concentrated · pays above ' + (state.measure === 'usd' ? 'U.S. median' : 'par'));
-  ql(W - m.r - 6, H - m.b - 8, 'end', 'Concentrated · pays below');
-  ql(m.l + 6, H - m.b - 8, 'start', 'Not concentrated · pays below'); }
+  ql(m.l + 6, m.t + 28, 'start', 'Not concentrated · above ' + refLabel());
+  ql(cx + 6, m.t + 14, 'start', 'Concentrated · above ' + refLabel());
+  ql(W - m.r - 6, H - m.b - 8, 'end', 'Concentrated · below ' + refLabel());
+  ql(m.l + 6, H - m.b - 8, 'start', 'Not concentrated · below ' + refLabel()); }
   const rs = d3.scaleSqrt([0, d3.max(rows, d => d.emp)], [2.5, narrow ? 16 : 24]);
   const dots = svg.append('g').selectAll('circle').data(rows.slice().sort((a, b) => b.emp - a.emp)).join('circle').attr('class', 'mk')
     .attr('cx', d => plotLq(d)).attr('r', d => rs(d.emp)).attr('fill', d => d.A ? 'var(--a)' : 'var(--b)').attr('fill-opacity', .62).attr('stroke', 'var(--panel)').attr('stroke-width', 1);
@@ -243,8 +255,8 @@ function renderScatter() {
   const qA = rows.filter(d => d.A), up = qA.filter(d => d.val > refVal(o)).length, qB = rows.filter(d => !d.A), upB = qB.filter(d => d.val > refVal(o)).length;
   const s = D.scan.find(z => z.code === state.occ);
   document.getElementById('scLive').innerHTML = (positive.length < rows.length ? 'Zero LQ values appear at the left edge of the log axis. ' : '') + `Measured as ${measureName()}, ρ = <b>${sgn(rho)}</b>. ` +
-    `${up} of ${qA.length} concentrated metros (${qA.length ? pct(up / qA.length) : '—'}) sit above the ${state.measure === 'usd' ? 'national median' : 'national ratio'}, compared with ${upB} of ${qB.length} (${qB.length ? pct(upB / qB.length) : '—'}) elsewhere.` +
-    (s && state.region === 'All regions' && state.size === 'all' ? ` For comparison, nationwide across all ${s.n} metros the correlation is ${sgn(s.rLQ)} in dollars and ${sgn(s.rAdj)} relative to local pay.` : '');
+    `${up} of ${qA.length} concentrated metros (${qA.length ? pct(up / qA.length) : '—'}) sit above the ${refLabel()} line, compared with ${upB} of ${qB.length} (${qB.length ? pct(upB / qB.length) : '—'}) elsewhere.` +
+    (s && state.region === 'All regions' && state.size === 'all' ? ` For comparison, nationwide across all ${s.n} metros the correlation is ${sgn(s.rLQ)} in dollars and ${sgn(s.rAdj)} in relative pay.` : '');
 }
 
 // ---------- 4. A/B comparison ----------
@@ -257,16 +269,16 @@ function bootDiff(a, b, iters = 2000) {
 function renderAB() {
   const o = OCC[state.occ], rows = rowsFor(state.occ), A = rows.filter(d => d.A), B = rows.filter(d => !d.A);
   const narrow = document.getElementById('abChart').clientWidth < 560, labW = narrow ? 0 : 150;
-  document.getElementById('abTitle').textContent = `${o.label}: A (LQ ≥ ${state.cut}) vs. B (LQ < ${state.cut}), ${state.measure === 'usd' ? 'median wage' : 'relative to local pay'}`;
-  const rowH = narrow ? 150 : 130, H = 2 * rowH + 44, [svg, W] = svgIn('abChart', H);
+  document.getElementById('abTitle').textContent = `${o.label}: concentrated vs. not concentrated metros, ${measureName()}`;
+  const rowH = narrow ? 150 : 130, H = 2 * rowH + 44 + (narrow ? 10 : 0), [svg, W] = svgIn('abChart', H);
   const vals = rows.map(d => d.val).concat(refVal(o)), x = d3.scaleLinear(d3.extent(vals), [labW + 12, W - 38]).nice();
   svg.append('g').attr('class', 'axis gridl').attr('transform', `translate(0,${H - 28})`).call(d3.axisBottom(x).ticks(narrow ? 4 : 8).tickFormat(state.measure === 'usd' ? fmtK : d => d.toFixed(1) + '×').tickSize(-(H - 36)));
-  const groups = [{k: 'A', rows: A, c: 'var(--a)', soft: 'var(--a-soft)', name: `A · concentrated`, y: 8 + rowH / 2}, {k: 'B', rows: B, c: 'var(--b)', soft: 'var(--b-soft)', name: `B · not concentrated`, y: 8 + rowH * 1.5}];
+  const groups = [{k: 'A', rows: A, c: 'var(--a)', soft: 'var(--a-soft)', name: 'Concentrated', crit: `LQ ≥ ${state.cut}`, y: 8 + rowH / 2}, {k: 'B', rows: B, c: 'var(--b)', soft: 'var(--b-soft)', name: 'Not concentrated', crit: `LQ < ${state.cut}`, y: 8 + rowH * 1.5}];
   groups.forEach(g => {
     const yc = g.y + (narrow ? 14 : 0);
-    if (narrow) svg.append('text').attr('class', 'lbl').attr('x', 12).attr('y', g.y - rowH / 2 + 12).style('font-weight', 700).text(`${g.name} · n = ${g.rows.length}`);
+    if (narrow) svg.append('text').attr('class', 'lbl').attr('x', 12).attr('y', g.y - rowH / 2 + 2).style('font-weight', 700).style('paint-order', 'stroke').style('stroke', 'var(--panel)').style('stroke-width', 4).text(`${g.name} (${g.crit}) · n = ${g.rows.length}`);
     else { svg.append('text').attr('class', 'lbl').attr('x', 0).attr('y', g.y - 4).style('font-weight', 700).text(g.name);
-      svg.append('text').attr('class', 'lbl2').attr('x', 0).attr('y', g.y + 13).text(`n = ${g.rows.length} metros`); }
+      svg.append('text').attr('class', 'lbl2').attr('x', 0).attr('y', g.y + 13).text(`${g.crit} · n = ${g.rows.length}`); }
     if (!g.rows.length) return;
     const v = g.rows.map(d => d.val).sort(d3.ascending), q1 = d3.quantileSorted(v, .25), q2 = d3.quantileSorted(v, .5), q3 = d3.quantileSorted(v, .75);
     svg.append('rect').attr('x', x(q1)).attr('width', Math.max(1, x(q3) - x(q1))).attr('y', yc - rowH * .36).attr('height', rowH * .72).attr('fill', g.soft).attr('stroke', g.c).attr('rx', 3);
@@ -282,14 +294,14 @@ function renderAB() {
     g.med = q2;
   });
   svg.append('line').attr('class', 'ref').attr('x1', x(refVal(o))).attr('x2', x(refVal(o))).attr('y1', 4).attr('y2', H - 28);
-  svg.append('text').attr('class', 'lbl2').attr('x', x(refVal(o)) + 4).attr('y', H - 32).text(state.measure === 'usd' ? 'U.S. median' : 'national ratio');
+  svg.append('text').attr('class', 'lbl2').attr('x', x(refVal(o)) + 4).attr('y', H - 32).text(refLabel());
   const live = document.getElementById('abLive');
-  if (A.length < 3 || B.length < 3) { live.innerHTML = `One group has fewer than 3 metros under these filters (A: ${A.length}, B: ${B.length}), too few to compare. Try a looser LQ split or wider filters.`; return; }
+  if (A.length < 3 || B.length < 3) { live.innerHTML = `One group has fewer than 3 metros under these filters (concentrated: ${A.length}, not concentrated: ${B.length}), too few to compare. Try a lower concentration cutoff or wider filters.`; return; }
   const diff = groups[0].med - groups[1].med, [lo, hi] = bootDiff(A.map(d => d.val), B.map(d => d.val));
   const f = v => state.measure === 'usd' ? (v < 0 ? '−' : '+') + fmt$(Math.abs(v)) : sgn(v) + '×';
-  const verdict = lo > 0 ? `<b>Group A has a higher median</b>, and the interval excludes zero.` : hi < 0 ? `<b>Group A has a lower median</b>, and the interval excludes zero.` : `<b>The interval includes zero</b>, so the estimated difference is inconclusive.`;
-  live.innerHTML = `Median ${state.measure === 'usd' ? 'wage' : 'relative pay'}: <span class="a">A ${fmtVal(groups[0].med)}</span> vs. <span class="b">B ${fmtVal(groups[1].med)}</span>. Difference ${f(diff)} (95% bootstrap CI ${f(lo)} to ${f(hi)}). ${verdict}` +
-    (state.measure === 'usd' ? ' Now switch to “Relative to local pay” and see whether the gap holds.' : '');
+  const verdict = lo > 0 ? `<b>Concentrated metros have a higher median</b>, and the interval excludes zero.` : hi < 0 ? `<b>Concentrated metros have a lower median</b>, and the interval excludes zero.` : `<b>The interval includes zero</b>, so the estimated difference is inconclusive.`;
+  live.innerHTML = `${state.measure === 'usd' ? 'Median wage' : 'Median relative pay'}: <span class="a">concentrated ${fmtVal(groups[0].med)}</span> vs. <span class="b">not concentrated ${fmtVal(groups[1].med)}</span>. Difference ${f(diff)} (95% bootstrap CI ${f(lo)} to ${f(hi)}). ${verdict}` +
+    (state.measure === 'usd' ? ' Now switch the pay measure to “Relative pay” and see whether the gap holds.' : '');
 }
 
 // ---------- 5. Event likelihood dumbbell ----------
@@ -299,14 +311,13 @@ function renderOdds() {
     const kA = A.filter(eventHit).length, kB = B.filter(eventHit).length;
     return {o, nA: A.length, nB: B.length, kA, kB, a: wilson(kA, A.length), b: wilson(kB, B.length)}; })
     .map(d => (d.gap = (isNaN(d.a[0]) || isNaN(d.b[0])) ? -9 : d.a[0] - d.b[0], d)).sort((p, q) => q.gap - p.gap);
-  const ev = state.event === 'nat' ? 'pays above the national median' : 'exceeds the national relative-pay ratio';
-  document.getElementById('odTitle').textContent = `Share of metros where the occupation ${ev}`;
+  document.getElementById('odTitle').textContent = `Share of metros ${state.event === 'nat' ? 'above the U.S. median wage' : 'above U.S. relative pay'}, by occupation`;
   const narrow = document.getElementById('odChart').clientWidth < 560, labW = narrow ? 128 : 265, rh = 26, H = res.length * rh + 40;
   const [svg, W] = svgIn('odChart', H), x = d3.scaleLinear([0, 1], [labW, W - (narrow ? 12 : 115)]);
   svg.append('g').attr('class', 'axis gridl').attr('transform', `translate(0,${H - 26})`).call(d3.axisBottom(x).ticks(5).tickFormat(d3.format('.0%')).tickSize(-(H - 30)));
   const g = svg.append('g').selectAll('g').data(res).join('g').attr('transform', (d, i) => `translate(0,${4 + i * rh})`).style('cursor', 'pointer')
     .on('click', (ev, d) => setOcc(d.o.code))
-    .on('mousemove', (ev, d) => showTip(ev, `<b>${esc(d.o.label)}</b><br><span style="color:var(--a)">A</span> ${d.kA} of ${d.nA} metros (${d.nA ? pct(d.a[0]) : '—'}), CI ${d.nA ? pct(d.a[1]) + '–' + pct(d.a[2]) : '—'}<br><span style="color:var(--b)">B</span> ${d.kB} of ${d.nB} metros (${d.nB ? pct(d.b[0]) : '—'}), CI ${d.nB ? pct(d.b[1]) + '–' + pct(d.b[2]) : '—'}<br><span class="k">Gap</span> ${d.gap > -9 ? (d.gap >= 0 ? '+' : '−') + Math.abs(Math.round(d.gap * 100)) + ' pts' : 'n/a'}`))
+    .on('mousemove', (ev, d) => showTip(ev, `<b>${esc(d.o.label)}</b><br><span style="color:var(--a)">Concentrated</span> ${d.kA} of ${d.nA} metros (${d.nA ? pct(d.a[0]) : '—'}), CI ${d.nA ? pct(d.a[1]) + '–' + pct(d.a[2]) : '—'}<br><span style="color:var(--b)">Not concentrated</span> ${d.kB} of ${d.nB} metros (${d.nB ? pct(d.b[0]) : '—'}), CI ${d.nB ? pct(d.b[1]) + '–' + pct(d.b[2]) : '—'}<br><span class="k">Gap</span> ${d.gap > -9 ? (d.gap >= 0 ? '+' : '−') + Math.abs(Math.round(d.gap * 100)) + ' pts' : 'n/a'}`))
     .on('mouseleave', hideTip);
   g.append('rect').attr('x', 0).attr('width', W).attr('height', rh).attr('fill', d => d.o.code === state.occ ? 'var(--grid)' : 'transparent');
   g.append('text').attr('class', 'lbl').attr('x', labW - 8).attr('y', rh * .64).attr('text-anchor', 'end').style('font-weight', d => d.o.code === state.occ ? 700 : 400)
@@ -322,16 +333,16 @@ function renderOdds() {
   g.filter(d => !ok(d)).append('text').attr('class', 'lbl2').attr('x', W - 4).attr('y', rh * .64).attr('text-anchor', 'end').style('paint-order', 'stroke').style('stroke', 'var(--panel)').style('stroke-width', 4).text(narrow ? 'n/a' : 'Insufficient data');
   const v = res.filter(ok), win = v.filter(d => d.gap > 0).length, sig = v.filter(d => d.a[1] > d.b[2] || d.b[1] > d.a[2]).length, mg = d3.mean(v, d => d.gap) || 0, s = res.find(d => d.o.code === state.occ);
   if (!v.length) { document.getElementById('odLive').textContent = 'No occupations have both groups represented under these filters. Try a wider filter or lower concentration cutoff.'; return; }
-  document.getElementById('odLive').innerHTML = `With the split at LQ ≥ ${state.cut} (${filterText()}), concentrated metros are likelier to have this event for <b>${win} of ${v.length}</b> occupations. The average gap is ${mg >= 0 ? '+' : '−'}${Math.abs(mg * 100).toFixed(1)} points, and in ${sig} of them the two intervals don't overlap. ` +
-    (s && ok(s) ? `${esc(s.o.label)}: <span class="a">${pct(s.a[0])}</span> of ${s.nA} concentrated metros vs. <span class="b">${pct(s.b[0])}</span> of ${s.nB} others.` : 'The selected career does not have both groups represented under these filters.') +
-    (state.event === 'nat' ? ' Switch to “Above national relative pay” to account for local wage levels.' : '');
+  document.getElementById('odLive').innerHTML = `With the split at LQ ≥ ${state.cut} (${filterText()}), concentrated metros are more likely to be above the benchmark for <b>${win} of ${v.length}</b> occupations. The average gap is ${mg >= 0 ? '+' : '−'}${Math.abs(mg * 100).toFixed(1)} points, and in ${sig} of them the two intervals don't overlap. ` +
+    (s && ok(s) ? `${esc(s.o.label)}: <span class="a">${pct(s.a[0])}</span> of ${s.nA} concentrated metros vs. <span class="b">${pct(s.b[0])}</span> of ${s.nB} not concentrated metros.` : 'The selected career does not have both groups represented under these filters.') +
+    (state.event === 'nat' ? ' Switch the benchmark to “Above U.S. relative pay” to account for local wage levels.' : '');
 }
 
 // ---------- 6. Heatmap ----------
 function renderHeat() {
   const el = document.getElementById('heat'), narrow = el.clientWidth < 700;
   const metros = D.metros.filter(passFilter).sort((a, b) => b.emp - a.emp).slice(0, 25).sort((a, b) => b.med - a.med);
-  document.getElementById('heatTitle').textContent = `Location quotient · ${metros.length} of the largest metros in this view × ${D.occs.length} occupations`;
+  document.getElementById('heatTitle').textContent = `Location quotient: ${metros.length} largest metros in view × ${D.occs.length} occupations`;
   const lookup = renderHeat.lookup || (renderHeat.lookup = new Map(D.occs.flatMap(o => D.rows[o.code].map(r => [o.code + '|' + r[0], r]))));
   const labW = narrow ? 110 : 190, top = 150, W0 = Math.max(el.clientWidth || 800, 740), cw = (W0 - labW - 70) / D.occs.length, ch = 22, H = top + metros.length * ch + 26;
   el.style.overflowX = 'auto';
@@ -380,9 +391,10 @@ function renderAll() {
   state.hover = null;
   hideTip();
   const notice = document.getElementById('filterNotice');
-  notice.textContent = `Current view: ${OCC[state.occ].label} · ${filterText()} · LQ cutoff ${state.cut}. Written examples and the overview use nationwide data; the detailed charts reflect your filters. Hover over marks for details, or click to link views.`;
+  notice.textContent = `Current view: ${OCC[state.occ].label} · ${filterText()} · concentration cutoff LQ ≥ ${state.cut}. The overview and written examples use nationwide data; the charts below follow your filters. Hover over marks for details, or click to link views.`;
   document.querySelectorAll('[data-career]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.career.toLowerCase() === OCC[state.occ].label.toLowerCase())));
   document.querySelectorAll('[data-cut-label]').forEach(el => { el.textContent = el.dataset.cutLabel === 'a' ? `Concentrated (LQ ≥ ${state.cut})` : `Not concentrated (LQ < ${state.cut})`; });
+  document.querySelectorAll('[data-ref-label]').forEach(el => { el.textContent = refLabel(); });
   renderHero(); renderBars(); renderMap(); renderScatter(); renderAB(); renderOdds(); renderHeat(); highlight(); }
 function setOcc(code) { state.occ = code; document.getElementById('occSel').value = code; renderScatter.prev = null; renderAll(); }
 function syncSeg(attr, val) { document.querySelectorAll(`[data-${attr}]`).forEach(b => b.setAttribute('aria-pressed', String(b.dataset[attr] === String(val)))); }
@@ -400,8 +412,8 @@ function syncSeg(attr, val) { document.querySelectorAll(`[data-${attr}]`).forEac
   const find = document.getElementById('metroFind');
   find.oninput = () => { find.setCustomValidity(''); const q = find.value.trim().toLowerCase(); const m = q && D.metros.find(m => m.short.toLowerCase() === q || m.name.toLowerCase() === q);
     if (m && passFilter(m)) { find.setCustomValidity(''); state.pin = m.id; renderAll(); } else if (m) { state.pin = null; find.setCustomValidity('This metro is outside the current region or size filters.'); find.reportValidity(); renderAll(); } else if (!q && state.pin) { state.pin = null; renderAll(); } };
-  document.querySelectorAll('[data-measure]').forEach(b => b.onclick = () => { state.measure = b.dataset.measure; syncSeg('measure', state.measure); renderScatter(); renderAB(); highlight(); });
-  document.querySelectorAll('[data-cut]').forEach(b => b.onclick = () => { state.cut = +b.dataset.cut; syncSeg('cut', state.cut); renderAll(); });
+  document.querySelectorAll('[data-measure]').forEach(b => b.onclick = () => { state.measure = b.dataset.measure; syncSeg('measure', state.measure); document.querySelectorAll('[data-ref-label]').forEach(el => { el.textContent = refLabel(); }); renderScatter(); renderAB(); highlight(); });
+  document.getElementById('cutSel').onchange = e => { state.cut = +e.target.value; renderAll(); };
   document.querySelectorAll('[data-event]').forEach(b => b.onclick = () => { state.event = b.dataset.event; syncSeg('event', state.event); renderOdds(); });
   document.querySelectorAll('[data-bars]').forEach(b => b.onclick = () => { state.bars = b.dataset.bars; syncSeg('bars', state.bars); renderBars(); highlight(); });
   document.getElementById('resetFilters').onclick = () => {
@@ -409,8 +421,9 @@ function syncSeg(attr, val) { document.querySelectorAll(`[data-${attr}]`).forEac
     sel.value = state.occ;
     document.getElementById('regSel').value = state.region;
     document.getElementById('sizeSel').value = state.size;
+    document.getElementById('cutSel').value = String(state.cut);
     find.value = ''; find.setCustomValidity('');
-    ['measure', 'cut', 'event', 'bars'].forEach(k => syncSeg(k, state[k]));
+    ['measure', 'event', 'bars'].forEach(k => syncSeg(k, state[k]));
     renderScatter.prev = null;
     hideTip(); renderAll();
   };

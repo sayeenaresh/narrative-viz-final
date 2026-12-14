@@ -91,6 +91,14 @@ The processed data is included, so the article runs as is. To rebuild everything
 
 Required Python packages: pandas, openpyxl, scipy, matplotlib, geonamescache.
 
+## Revisions After Presentation Feedback
+
+- Simplified the layout by removing card containers, shaded caption boxes, and indented callouts.
+- Chart 2 now shows metro names in "All in view" when 60 or fewer metros are displayed.
+- The map zooms to the selected region.
+- Increased the contrast and size of secondary text and chart labels.
+- Standardized chart controls and terminology across all views (e.g., "U.S. median wage", "Relative pay"), and moved the concentration cutoff to the shared filter bar.
+
 ## Limitations
 
 The analysis uses cross-sectional employment and wage estimates rather than job vacancies or entry-level salaries. Relative pay does not directly account for geographic differences in living costs. Metropolitan areas receive equal weight in comparisons, and the observed relationships represent associations rather than causal effects.
