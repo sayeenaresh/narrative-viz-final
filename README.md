@@ -64,7 +64,7 @@ The article includes seven interactive visualization components:
 6. Benchmark likelihood dumbbell plot
 7. Occupational specialization heatmap
 
-Shared controls allow readers to select occupations, filter by region and metropolitan employment size, search for metropolitan areas, and reset their selections.
+Shared controls allow readers to select occupations, filter by region and metropolitan employment size, adjust the concentration cutoff, search for metropolitan areas, and reset their selections.
 
 ## Analysis Methods
 
@@ -90,11 +90,12 @@ The processed data is included, so the article runs as is. To rebuild everything
        python3 scripts/story_numbers.py
 
 Required Python packages: pandas, openpyxl, scipy, matplotlib, geonamescache.
+python3 -m pip install pandas openpyxl scipy matplotlib geonamescache
 
 ## Revisions After Presentation Feedback
 
 - Simplified the layout by removing card containers, shaded caption boxes, and indented callouts.
-- Chart 2 now shows metro names in "All in view" when 60 or fewer metros are displayed.
+- Chart 2 now shows metro names in "All in view" when 50 or fewer metros are displayed.
 - The map zooms to the selected region.
 - Increased the contrast and size of secondary text and chart labels.
 - Standardized chart controls and terminology across all views (e.g., "U.S. median wage", "Relative pay"), and moved the concentration cutoff to the shared filter bar.
