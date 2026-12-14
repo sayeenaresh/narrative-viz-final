@@ -34,18 +34,21 @@ The analysis includes 141,015 metro-occupation observations across 393 metropoli
 - data/states-10m.json - Geographic boundary data in JSON format.
 - vendor/d3.min.js - D3.js visualization library.
 - vendor/topojson-client.min.js - TopoJSON library for geographic visualization.
+- scripts/convert_raw.py - Converts the raw BLS file (all_data_M_2025.xlsx) to data/all.pkl.
+- scripts/geocode.py - Assigns map coordinates to each metropolitan area (data/coords.json).
+- scripts/prepare_data.py - Cleans the BLS data and builds the article data (data/article_data.json and .js).
+- scripts/eda.py - Prints the exploratory data analysis summary used in the report.
+- scripts/eda_figures.py - Generates the six EDA figures in the report (figures/).
+- scripts/story_numbers.py - Recomputes the numbers quoted in the article.
 
 ## Running the Project Locally
 
 1. Clone or download this repository.
-2. Open a terminal and navigate to the project directory.
-3. Start a local HTTP server using Python 3:
+2. Open index.html directly in a web browser, or start a local HTTP server from the project directory:
 
        python3 -m http.server 8000
 
-4. Open the following URL in a web browser:
-
-       http://localhost:8000
+   and open http://localhost:8000.
 
 The required JavaScript libraries and processed visualization data are included in the repository. No additional JavaScript package installation is required.
 
@@ -74,7 +77,19 @@ Shared controls allow readers to select occupations, filter by region and metrop
 
 ## Reproducibility
 
-The processed datasets and visualization dependencies are included in the repository to support local reproduction of the interactive article.
+The processed data is included, so the article runs as is. To rebuild everything from the raw data:
+
+1. Download the May 2025 "All data" file from the BLS OEWS tables page (https://www.bls.gov/oes/tables.htm) and unzip it to get all_data_M_2025.xlsx.
+2. From the project folder, run:
+
+       python3 scripts/convert_raw.py all_data_M_2025.xlsx
+       python3 scripts/geocode.py
+       python3 scripts/prepare_data.py
+       python3 scripts/eda.py
+       python3 scripts/eda_figures.py
+       python3 scripts/story_numbers.py
+
+Required Python packages: pandas, openpyxl, scipy, matplotlib, geonamescache.
 
 ## Limitations
 
